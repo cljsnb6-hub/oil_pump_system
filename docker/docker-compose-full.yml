@@ -1,0 +1,93 @@
+# 定义卷，用于数据持久化
+volumes:
+  # MySQL数据卷
+  mysql_data:
+  # Mosquitto数据卷
+  mosquitto_data:
+  # Mosquitto日志卷
+  mosquitto_log:
+
+# 定义网络
+networks:
+  oil-pump-network:
+    driver: bridge
+
+services:
+  ### MySQL 数据库服务 ###
+  mysql:
+    image: mysql:8.0  # 使用稳定版本
+    container_name: oil-pump-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: cl20030724  # 【重要】请修改为强密码！
+      MYSQL_DATABASE: oil_pump_db  # 容器启动时自动创建的数据库名
+      TZ: Asia/Shanghai  # 设置时区
+    ports:
+      - "3307:3306"  # 将宿主机的3307端口映射到容器，避免端口冲突
+    volumes:
+      # 1. 使用卷挂载数据目录，实现数据持久化
+      - mysql_data:/var/lib/mysql
+      # 2. 挂载初始化SQL脚本（用于首次创建表结构）
+      - ./mysql/init:/docker-entrypoint-initdb.d
+    networks:
+      - oil-pump-network
+
+  ### MQTT Broker (Mosquitto) 服务 ###
+  mqtt:
+    image: eclipse-mosquitto:2.0  # 使用稳定版本
+    container_name: oil-pump-mqtt
+    restart: unless-stopped
+    ports:
+      # 两个关键端口：1883用于标准MQTT，9001用于WebSocket（前端连接）
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      # 【关键】将您本地的配置文件挂载进容器，覆盖默认配置
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      # 挂载密码文件（如果配置中启用了密码认证）
+      - ./mosquitto/config/passwd:/mosquitto/config/passwd
+      # 使用卷挂载持久化数据与日志
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    networks:
+      - oil-pump-network
+
+  ### 后端API服务 ###
+  backend:
+    build:
+      context: ../Web/web_Backend
+      dockerfile: Dockerfile
+    container_name: oil-pump-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: cl20030724
+      DB_NAME: oil_pump_db
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: 1883
+      MQTT_TOPIC_PREFIX: pump
+      MQTT_USERNAME: chen
+      MQTT_PASSWORD: cl20030724
+    depends_on:
+      - mysql
+      - mqtt
+    networks:
+      - oil-pump-network
+
+  ### 前端服务 ###
+  frontend:
+    build:
+      context: ../Web/web_Frontend
+      dockerfile: Dockerfile
+    container_name: oil-pump-frontend
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    networks:
+      - oil-pump-network

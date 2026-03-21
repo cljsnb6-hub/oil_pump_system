@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API测试</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+    <h1>API测试</h1>
+    <button onclick="testDeviceAPI()">测试设备API</button>
+    <button onclick="testAlarmAPI()">测试报警API</button>
+    <button onclick="testOperationLogAPI()">测试操作日志API</button>
+    <button onclick="testUserParamsAPI()">测试用户参数API</button>
+    
+    <div id="result" style="margin-top: 20px; padding: 10px; border: 1px solid #ccc;"></div>
+    
+    <script>
+        function addResult(message) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML += new Date().toLocaleString() + ': ' + message + '<br>';
+        }
+        
+        async function testDeviceAPI() {
+            addResult('开始测试设备API...');
+            try {
+                addResult('调用getDeviceList...');
+                const response = await axios.get('http://localhost:8000/devices');
+                addResult('设备列表：' + JSON.stringify(response.data));
+                addResult('设备API测试成功！');
+            } catch (error) {
+                addResult('设备API测试失败：' + error.message);
+                addResult('错误详情：' + JSON.stringify(error));
+            }
+        }
+        
+        async function testAlarmAPI() {
+            addResult('开始测试报警API...');
+            try {
+                addResult('调用getAlarmList...');
+                const response = await axios.get('http://localhost:8000/alarms');
+                addResult('报警列表：' + JSON.stringify(response.data));
+                addResult('报警API测试成功！');
+            } catch (error) {
+                addResult('报警API测试失败：' + error.message);
+                addResult('错误详情：' + JSON.stringify(error));
+            }
+        }
+        
+        async function testOperationLogAPI() {
+            addResult('开始测试操作日志API...');
+            try {
+                addResult('调用getOperationLogList...');
+                const response = await axios.get('http://localhost:8000/operation-logs');
+                addResult('操作日志列表：' + JSON.stringify(response.data));
+                addResult('操作日志API测试成功！');
+            } catch (error) {
+                addResult('操作日志API测试失败：' + error.message);
+                addResult('错误详情：' + JSON.stringify(error));
+            }
+        }
+        
+        async function testUserParamsAPI() {
+            addResult('开始测试用户参数API...');
+            try {
+                addResult('调用getUserParams...');
+                const response = await axios.get('http://localhost:8000/user-params', { params: { device_id: 'DEV_001' } });
+                addResult('用户参数：' + JSON.stringify(response.data));
+                addResult('用户参数API测试成功！');
+            } catch (error) {
+                addResult('用户参数API测试失败：' + error.message);
+                addResult('错误详情：' + JSON.stringify(error));
+            }
+        }
+    </script>
+</body>
+</html>

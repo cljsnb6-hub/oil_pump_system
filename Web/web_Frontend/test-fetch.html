@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>测试API</title>
+</head>
+<body>
+  <h2>测试API</h2>
+  <button onclick="testApi()">测试设备列表API</button>
+  <div id="result"></div>
+
+  <script>
+    async function testApi() {
+      console.log('Testing API...');
+      try {
+        const response = await fetch('http://localhost:8000/api/devices');
+        console.log('Response status:', response.status);
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Response data:', data);
+          document.getElementById('result').innerHTML = JSON.stringify(data);
+        } else {
+          console.error('Error:', response.status);
+          document.getElementById('result').innerHTML = 'Error: ' + response.status;
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('result').innerHTML = 'Error: ' + error.message;
+      }
+    }
+  </script>
+</body>
+</html>
